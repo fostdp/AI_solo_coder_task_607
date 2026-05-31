@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扑翼飞行器气动力模拟</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 2rem;
+      background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 20px;
+    }
+
+    .canvas-container {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #0a1628 0%, #1a2744 100%);
+    }
+
+    .control-panel {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      color: #00d4ff;
+    }
+
+    .control-group input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #2a3f5f;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .control-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 212, 255, 0.5);
+    }
+
+    .value-display {
+      text-align: right;
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #fff;
+      margin-top: 5px;
+    }
+
+    .data-panel {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .data-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .data-item:last-child {
+      border-bottom: none;
+    }
+
+    .data-label {
+      color: #aaa;
+    }
+
+    .data-value {
+      font-weight: bold;
+      color: #00d4ff;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background: #2a3f5f;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #3a5070;
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+
+    .status-running {
+      background: #00ff88;
+      box-shadow: 0 0 10px #00ff88;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .status-stopped {
+      background: #ff4444;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 15px;
+      font-size: 0.8rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🦋 扑翼飞行器气动力模拟</h1>
+    
+    <div class="main-content">
+      <div class="canvas-container">
+        <canvas id="simulationCanvas" width="900" height="600"></canvas>
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-color" style="background: #00d4ff;"></div>
+            <span>翼型截面</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #ff6b6b;"></div>
+            <span>前缘涡</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #ffd93d;"></div>
+            <span>尾涡</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #6bcb77;"></div>
+            <span>速度矢量</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background: #7b2cbf;"></div>
+            <span>升力方向</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <div style="display: flex; align-items: center; margin-bottom: 20px;">
+          <span id="statusIndicator" class="status-indicator status-running"></span>
+          <span id="statusText">模拟运行中</span>
+        </div>
+
+        <div class="control-group">
+          <label>扑动频率 (Hz)</label>
+          <input type="range" id="frequency" min="0.5" max="10" step="0.1" value="3">
+          <div class="value-display"><span id="frequencyValue">3.0</span> Hz</div>
+        </div>
+
+        <div class="control-group">
+          <label>俯仰角 (度)</label>
+          <input type="range" id="pitchAngle" min="-30" max="30" step="1" value="5">
+          <div class="value-display"><span id="pitchAngleValue">5</span>°</div>
+        </div>
+
+        <div class="control-group">
+          <label>扑动幅度 (度)</label>
+          <input type="range" id="amplitude" min="10" max="60" step="1" value="30">
+          <div class="value-display"><span id="amplitudeValue">30</span>°</div>
+        </div>
+
+        <div class="control-group">
+          <label>来流速度 (m/s)</label>
+          <input type="range" id="velocity" min="1" max="20" step="0.5" value="8">
+          <div class="value-display"><span id="velocityValue">8.0</span> m/s</div>
+        </div>
+
+        <div class="data-panel">
+          <h3 style="margin-bottom: 15px; color: #7b2cbf;">气动力数据</h3>
+          <div class="data-item">
+            <span class="data-label">升力 (N)</span>
+            <span class="data-value" id="liftValue">0.00</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">推力 (N)</span>
+            <span class="data-value" id="thrustValue">0.00</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">阻力 (N)</span>
+            <span class="data-value" id="dragValue">0.00</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">攻角 (度)</span>
+            <span class="data-value" id="aoaValue">0.00</span>
+          </div>
+          <div class="data-item">
+            <span class="data-label">涡数量</span>
+            <span class="data-value" id="vortexCount">0</span>
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button class="btn-primary" id="saveBtn">保存参数</button>
+          <button class="btn-secondary" id="toggleBtn">暂停</button>
+        </div>
+
+        <div class="button-group">
+          <button class="btn-secondary" id="recordBtn">⏺ 记录序列</button>
+          <button class="btn-secondary" id="saveSeriesBtn">💾 保存序列</button>
+        </div>
+
+        <div class="button-group">
+          <button class="btn-secondary" id="historyBtn">查看历史</button>
+          <button class="btn-secondary" id="resetBtn">重置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="aerodynamics.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
